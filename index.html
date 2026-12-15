@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily Terms</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Terms">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<style>
+/* VOICE: 落ち着いた個人用の学習ノート。毎日開いて数分で終わる
+   IDEA: 単語カードと小テストの束
+   PICTURE: カード・クイズそのものが主役。用語ごとの簡単な図解
+   COLOUR and TYPE: 白基調、インクは濃いグレー、アクセントは青1色＋正誤の緑/赤
+   LAYOUT: iPhone縦画面1カラム、下部タブ */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#111214);--card:light-dark(#ffffff,#1c1d20);--ink:light-dark(#1d1d1f,#f2f2f4);--sub:light-dark(#6b6b70,#a1a1a8);--line:light-dark(#e4e4e9,#2e2f33);
+--ac:light-dark(#2563c9,#6aa0ff);--acs:light-dark(#e8effb,#1d2a40);--ok:light-dark(#178a4b,#4cc27f);--oks:light-dark(#e4f5eb,#163324);--ng:light-dark(#cf3434,#ff7676);--ngs:light-dark(#fcebeb,#3a1d1d);--wa:light-dark(#b86e00,#f2a93b);--was:light-dark(#fff2dd,#3a2a12);--gy:light-dark(#f1f1f4,#26272b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;padding:12px 14px;border:0;border-radius:12px;font-size:16px;font-weight:600;background:var(--ac);color:#fff;cursor:pointer;text-align:center}
+.btn.sec{background:var(--acs);color:var(--ac)}.btn.ghost{background:var(--gy);color:var(--ink)}.btn.danger{background:var(--ngs);color:var(--ng)}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,.choice:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+h1{font-size:28px;line-height:1.1;margin:4px 0 2px;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--sub);font-size:13px}.muted{color:var(--sub)}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.st-new{background:var(--gy);color:var(--sub)}.st-learning{background:var(--acs);color:var(--ac)}.st-known{background:var(--oks);color:var(--ok)}.st-weak{background:var(--ngs);color:var(--ng)}
+.diag{width:100%;height:auto;display:block;margin:10px 0;background:var(--gy);border-radius:12px}
+.pic{width:100%;display:block;border-radius:12px;margin:10px 0}
+.desc{white-space:pre-wrap}
+.note{font-size:14px;background:var(--gy);border-radius:10px;padding:10px 12px;margin-top:10px}
+.topbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;min-height:44px}
+.back{border:0;background:none;color:var(--ac);font-size:16px;padding:10px 4px;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:20}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<style>
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tab{flex:1;max-width:120px;border:0;background:none;padding:8px 0 6px;font-size:11px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:52px}
+.tab svg{width:24px;height:24px}.tab.on{color:var(--ac)}
+body.focus .tabbar{display:none}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.bigbtn{border:0;border-radius:16px;padding:18px 14px;text-align:left;cursor:pointer;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05);min-height:110px}
+.bigbtn b{display:block;font-size:18px;margin-top:6px}.bigbtn span{font-size:12px;color:var(--sub)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--gy);margin:8px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.stats b{display:block;font-size:22px}
+.flash{min-height:300px;display:flex;flex-direction:column;cursor:pointer}
+.flash .term{font-size:30px;font-weight:700;line-height:1.2;margin:auto 0 6px;text-align:center}
+.qtype{font-size:12px;font-weight:600;color:var(--ac);margin-bottom:6px}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-size:15px;line-height:1.5;min-height:48px}
+.choice.ok{border-color:var(--ok);background:var(--oks)}.choice.ng{border-color:var(--ng);background:var(--ngs)}.choice:disabled{cursor:default;color:var(--ink)}
+.verdict{font-size:20px;font-weight:700}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.search svg{width:18px;height:18px;color:var(--sub);flex:none}.search input{flex:1;border:0;background:none;font-size:16px;padding:12px 0;outline:none;-webkit-appearance:none}
+.sel{font-size:15px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-height:40px}
+.list a{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;cursor:pointer;min-height:52px}
+.list a:last-child{border-bottom:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--gy);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;padding:9px 0;font-size:14px;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.cal .h{font-size:11px;color:var(--sub)}
+.cal button{aspect-ratio:1;border:0;border-radius:9px;background:var(--gy);font-size:13px;cursor:pointer;position:relative;padding:0}
+.cal button.l1{background:color-mix(in srgb,var(--ac) 25%,var(--card))}.cal button.l2{background:color-mix(in srgb,var(--ac) 55%,var(--card));color:#fff}.cal button.l3{background:var(--ac);color:#fff}
+.cal button.today{outline:2px solid var(--ink);outline-offset:-2px}.cal button.sel{outline:2px solid var(--wa);outline-offset:-2px}
+.cal button i{position:absolute;right:4px;top:3px;font-size:9px;font-style:normal}
+textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;font-family:ui-monospace,Menlo,monospace;background:var(--bg)}
+table.log{width:100%;border-collapse:collapse;font-size:14px}table.log td{padding:9px 4px;border-bottom:1px solid var(--line)}table.log td.n{text-align:right;white-space:nowrap}
+</style>
+<div class="app"><main id="main"></main></div>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+  <button class="tab" data-tab="terms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>用語</button>
+  <button class="tab" data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>記録</button>
+  <button class="tab" data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>データ</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+{
+const VER='0.3.0';
+const CATS=['アプリの形','ファイルの中身','データの保存','公開と更新','仕組みを支える技術','画面の部品'];
+const BASE=[
+{id:'pwa',term:'PWA',reading:'プログレッシブ・ウェブ・アプリ',cat:'アプリの形',desc:'Webサイトを、ホーム画面から独立したアプリのように使えるようにする仕組み。App Storeを通さずに配布できる。Daily Stretchはこの形にした。',note:'Safariの共有ボタン→「ホーム画面に追加」で、アイコンから全画面で開けるようになる。',usage:'作ったWebアプリをホーム画面に置いて、アプリのように使いたい。Claudeに「〇〇化して」と頼むとき、〇〇に入る言葉は？'},
+{id:'artifact',term:'Artifact',reading:'アーティファクト',cat:'アプリの形',desc:'Claudeが作り、Claudeの中で動かせるページやアプリ。最初の試作はここで作った。',note:'ここで動きを確かめてから、ファイルとして取り出してPWA化する流れが作りやすい。',usage:'Claudeとの会話の中で、作ってもらったアプリをすぐ動かして試したい。何として作ってもらう？'},
+{id:'proto',term:'プロトタイプ',reading:'試作品',cat:'アプリの形',desc:'細かい仕様を決める前に、まず動くものを作って試すための版。Daily Stretchの「Ver.0.1」がこれにあたる。',note:'仕様書を先に作らず、触って気づいた点を直していく進め方と相性がよい。',usage:'仕様を固める前に、まず動くものを作って触ってみたい。Claudeに「まず〇〇を作って」と頼むときの言葉は？'},
+{id:'web3',term:'HTML / CSS / JavaScript',reading:'エイチティーエムエル / シーエスエス / ジャバスクリプト',cat:'ファイルの中身',desc:'Webアプリを形づくる3種類のファイル。HTMLが画面の部品、CSSが見た目（色や配置）、JavaScriptが動き（タイマーや記録）を担当する。',note:'Claudeへの指示も「見た目の話」「動きの話」と分けると伝わりやすい。',usage:'「ボタンの色は見た目の担当、タイマーは動きの担当」のように、役割を分けて修正を頼みたい。関係する用語は？'},
+{id:'json',term:'JSON',reading:'ジェイソン',cat:'ファイルの中身',desc:'データを文字で書き表す形式のひとつ。Daily Stretchのバックアップファイルがこの形式で、人が読める文字で保存される。',note:'{ "名前": 値 } の形で書く。このアプリの用語追加にもこの形式を使う。',usage:'記録を、人が読める文字のファイルとして書き出したい。どの形式で書き出すよう頼む？'},
+{id:'manifest',term:'manifest',reading:'マニフェスト',cat:'ファイルの中身',desc:'アプリ名、アイコン、起動方法（ホーム画面から独立して開くか）などを書いた設定ファイル。',note:'ファイル名は manifest.json や manifest.webmanifest が多い。',usage:'ホーム画面に出るアイコンやアプリ名を変えたい。どの設定ファイルを直してもらう？'},
+{id:'sw',term:'Service Worker',reading:'サービスワーカー',cat:'ファイルの中身',desc:'アプリの裏で動き、必要なファイルをiPhoneに保存しておく仕組み。機内モードでも使えるのは、これのおかげ。',note:'ファイル名は sw.js などが多い。更新が反映されにくいときは、ここが古い版を持っていることがある。',usage:'機内モードでもアプリが開けるのは、どの仕組みのおかげ？'},
+{id:'cache',term:'キャッシュ',reading:'',cat:'データの保存',desc:'すばやく、またはオフラインで表示するために、ファイルの写しを端末に保存しておくこと。Daily Stretchでは、アプリのファイル（キャッシュ）と実施記録を別の場所に分けたので、更新しても記録は消えない。',note:'「古い版が残っていて新しい画面が出ない」とき、よく原因として名前が挙がる。',usage:'アプリを更新したのに古い画面のまま。端末に残っている何が原因になりやすい？'},
+{id:'ls',term:'localStorage',reading:'ローカルストレージ',cat:'データの保存',desc:'ブラウザがサイトごとに用意する、端末内のデータ保存場所。実施記録はここに入っている。Safariの履歴消去で記録が消えたのは、ここが消去の対象だったため。',note:'容量はおおむね数MBまで。画像のような大きなデータには、IndexedDBという別の保存場所を使うことが多い。',usage:'Safariの履歴を消したら、アプリの記録も消えてしまった。記録が入っていた場所は？'},
+{id:'backup',term:'バックアップ / リストア',reading:'復元',cat:'データの保存',desc:'データの写しを別の場所に保存しておくことと、そこからデータを戻すこと。',note:'Daily Stretchでは、JSONファイルに書き出して保存している。',usage:'機種変更に備えて記録の写しを取っておき、新しいiPhoneで戻したい。この2つの操作をまとめて何という？'},
+{id:'id',term:'ID',reading:'固有ID',cat:'データの保存',desc:'記録1件ごとに付けた、他と重ならない番号。同じバックアップを何度復元しても記録が重複しないのは、このIDで見分けているから。',note:'「重複を防ぐために記録ごとに〇〇を付けて」と指示できる。',usage:'同じバックアップを2回復元しても、記録が二重にならない。記録1件ごとに何を付けているから？'},
+{id:'github',term:'GitHub / リポジトリ',reading:'ギットハブ',cat:'公開と更新',desc:'GitHubは、プログラムを保存・管理するサービス。リポジトリは、その中にあるプロジェクトごとの保管場所。過去の版もすべて残る。',note:'変更を記録することを「コミット」と呼ぶ。',usage:'アプリのファイルを、過去の版も含めてプロジェクトごとに保管しておきたい。その保管場所は？'},
+{id:'pages',term:'GitHub Pages',reading:'ギットハブ・ページズ',cat:'公開と更新',desc:'リポジトリのファイルを、そのままWebサイトとして無料で公開できる機能。',note:'URLは「ユーザー名.github.io/リポジトリ名」の形になる。',usage:'保管しているファイルを、無料でWebサイトとして公開したい。使う機能は？'},
+{id:'version',term:'バージョン番号',reading:'',cat:'公開と更新',desc:'0.4.0のように、版を区別する番号。この番号を上げることで、iPhoneに「新しい版が出た」と伝わる。',note:'左から「大きな変更・機能追加・小さな修正」を表すことが多い。',usage:'修正したことをiPhoneに「新しい版が出た」と伝えたい。何を上げる？'},
+{id:'api',term:'API',reading:'エーピーアイ',cat:'仕組みを支える技術',desc:'プログラムがOSやブラウザの機能を使うための窓口。画面消灯防止（Screen Wake Lock API）、音声読み上げ、共有シートなどを、それぞれのAPI経由で使っている。',note:'「Screen Wake Lock APIで画面が消えないようにして」のように名前で指示できる。',usage:'アプリから、画面消灯防止や音声読み上げなどの機能を使いたい。その機能を使うための窓口は？'},
+{"id": "indexhtml", "term": "index.html", "reading": "インデックス・エイチティーエムエル", "cat": "ファイルの中身", "desc": "サイトやアプリを開いたとき、最初に表示されるページのファイル。Daily Termsの本体はこの1つのファイルに入っている。", "note": "GitHub Pagesでは、URLにファイル名を書かなくてもこのファイルが開く。", "usage": "URLにファイル名を付けなくても、アプリの画面が最初に開く。そのとき読み込まれるファイルは？"},
+{"id": "appleicon", "term": "アイコン画像（apple-touch-icon）", "reading": "アップル・タッチ・アイコン", "cat": "ファイルの中身", "desc": "ホーム画面に表示されるアプリのアイコン用の画像。iPhoneは、manifestの設定に加えてこの指定も見てアイコンを決める。", "note": "180×180ピクセルのPNG画像がよく使われる。", "usage": "iPhoneのホーム画面に、自分で決めたアイコンを表示したい。用意する画像の名前は？"},
+{"id": "idb", "term": "IndexedDB", "reading": "インデックスド・ディービー", "cat": "データの保存", "desc": "ブラウザに用意された、端末内のデータベース。localStorageより大きなデータを保存でき、画像の保存に向いている。", "note": "画像をたくさん保存するなら、localStorageからこちらに移すのが安全。", "usage": "用語に付けた画像が増えて、保存容量が足りなくなりそう。localStorageの代わりに使う保存場所は？"},
+{"id": "dataurl", "term": "データURL（Base64）", "reading": "データ・ユーアールエル / ベースろくじゅうよん", "cat": "データの保存", "desc": "画像などのファイルを、長い文字の並びに変換して表す形式。「data:image/jpeg;base64,…」で始まる。Daily Termsでは、画像をこの形にして保存している。", "note": "文字にするので、JSONに入れたり、localStorageに保存したりできる。そのぶん、元のファイルより3割ほど大きくなる。", "usage": "画像を文字に変換して、JSONファイルに入れたい。この変換後の形式は？"},
+{"id": "persist", "term": "ストレージの永続化", "reading": "えいぞくか", "cat": "データの保存", "desc": "保存したデータを、ブラウザに自動で消されにくくするよう申請する仕組み。容量が足りないときなどに、データが勝手に消されるのを防ぐ。", "note": "「navigator.storage.persist() で永続化を申請して」と指示できる。", "usage": "端末の空き容量が減ったときに、学習記録が勝手に消されないようにしたい。ブラウザに申請する仕組みは？"},
+{"id": "https", "term": "HTTPS", "reading": "エイチティーティーピーエス", "cat": "公開と更新", "desc": "通信を暗号化してWebページを届ける方式。Service WorkerやPWAは、HTTPSのサイトでないと動かない。", "note": "GitHub Pagesは自動でHTTPSになるので、自分で設定する必要はない。", "usage": "Service Workerを動かすために、サイトが満たしている必要がある条件は？"},
+{"id": "url", "term": "URL", "reading": "ユーアールエル", "cat": "公開と更新", "desc": "Webページの住所にあたる文字列。GitHub Pagesでは「ユーザー名.github.io/リポジトリ名/」の形になる。", "note": "最後の「/」より後ろの部分は「パス」と呼ぶ。", "usage": "ショートカットで、決まった時刻にアプリを開きたい。開く先として指定するものは？"},
+{"id": "commit", "term": "コミット", "reading": "", "cat": "公開と更新", "desc": "GitHubで、ファイルの変更を1つの版として記録すること。記録には、何を変えたかを短く書いたメッセージを付ける。", "note": "Webの画面でファイルをアップロードしたときも、最後に「Commit changes」を押して記録する。", "usage": "GitHubにファイルを上げたあと、変更を版として確定するために押すボタンの操作は？"},
+{"id": "deploy", "term": "デプロイ", "reading": "", "cat": "公開と更新", "desc": "作ったアプリを、実際に使える場所へ公開・反映すること。GitHub Pagesでは、コミットのあと自動で行われる。", "note": "反映まで1〜2分かかることがある。", "usage": "コミットしたのに、iPhoneで開くとまだ古い。何が終わっていない可能性がある？"},
+{"id": "webpush", "term": "Web Push（プッシュ通知）", "reading": "ウェブ・プッシュ", "cat": "仕組みを支える技術", "desc": "アプリを開いていなくても、画面に通知を届ける仕組み。iPhoneでもホーム画面に追加したPWAなら使えるが、通知を送るためのサーバーが必要になる。", "note": "Daily Termsは外部に送信しない方針なので、代わりにショートカットの時刻指定を使う。", "usage": "アプリを開いていないときにも、学習を促す通知を届けたい。その仕組みは？"},
+{"id": "shortcut", "term": "ショートカット（オートメーション）", "reading": "", "cat": "仕組みを支える技術", "desc": "iPhoneに標準で入っている、操作を自動化するアプリ。「毎日21時にこのURLを開く」のように、時刻を決めて動かせる。", "note": "「オートメーション」タブで、時刻を条件に設定する。", "usage": "サーバーを使わずに、毎晩決まった時刻にアプリを開くきっかけを作りたい。iPhoneの何を使う？"},
+{"id": "canvas", "term": "Canvas", "reading": "キャンバス", "cat": "仕組みを支える技術", "desc": "JavaScriptで絵や画像を描ける、画面上の描画領域。Daily Termsでは、取り込んだ写真をこの上で縮小してから保存している。", "note": "画面に表示せず、裏で画像を加工するためだけに使うこともできる。", "usage": "写真を取り込むときに、サイズを小さくしてから保存したい。画像を描き直して縮小するのに使う仕組みは？"},
+{"id": "fileapi", "term": "File API", "reading": "ファイル・エーピーアイ", "cat": "仕組みを支える技術", "desc": "端末のファイルや写真を選んで、アプリで読み込むための窓口。写真の追加やJSONファイルの読み込みに使っている。", "note": "選んだファイルを読むだけなので、写真ライブラリ全体にアクセスするわけではない。", "usage": "iPhoneの写真やファイルを選んで、アプリに読み込みたい。使う窓口は？"},
+{"id": "tabbar", "term": "タブバー", "reading": "", "cat": "画面の部品", "desc": "画面の下に並んだ、画面を切り替えるためのボタンの列。Daily Termsでは「ホーム・用語・記録・データ」が並んでいる。", "note": "「タブバーに◯◯を追加して」と指示すると伝わりやすい。", "usage": "画面の下に並んでいる、ホームや記録に切り替えるボタンの列を何と呼ぶ？"},
+{"id": "toast", "term": "トースト", "reading": "", "cat": "画面の部品", "desc": "操作のあと、画面の下などに短く表示されて自然に消えるお知らせ。「コピーしました」などの表示がこれ。", "note": "ボタンを押さないと閉じない「ダイアログ」とは区別して使う。", "usage": "「画像を追加しました」と数秒だけ表示して消したい。この表示を何と呼ぶ？"},
+{"id": "filtersort", "term": "フィルター / ソート", "reading": "", "cat": "画面の部品", "desc": "フィルターは条件に合うものだけに絞り込むこと、ソートは並び順を変えること。用語タブの「苦手」ボタンがフィルター、「並び順」がソートにあたる。", "note": "「苦手でフィルターして、正答率の低い順にソート」のように組み合わせて指示できる。", "usage": "用語一覧を「苦手だけ」に絞ってから、「正答率の低い順」に並べたい。2つの操作をまとめて何という？"}
+];
+
+/* ---------- 図解 ---------- */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C={b:['#e8effb','#2563c9'],g:['#e4f5eb','#178a4b'],o:['#fff2dd','#b86e00'],y:['#ffffff','#a1a1a8'],r:['#fcebeb','#cf3434']};
+function bx(x,y,w,h,label,k='b'){const L=label?label.split('\n'):[];const y0=y+h/2-(L.length-1)*8;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${C[k][0]}" stroke="${C[k][1]}" stroke-width="1.5"/>`+L.map((l,i)=>`<text x="${x+w/2}" y="${y0+i*16}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#1d1d1f">${esc(l)}</text>`).join('')}
+function ar(x1,y1,x2,y2,label,dash){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8e8e93" stroke-width="1.6" marker-end="url(#ah)"${dash?' stroke-dasharray="4 3"':''}/>`+(label?`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-7}" text-anchor="middle" font-size="10" fill="#6b6b70">${esc(label)}</text>`:'')}
+function tx(x,y,s,size=11,fill='#6b6b70',anchor='middle',extra=''){return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" fill="${fill}" ${extra}>${esc(s)}</text>`}
+function code(x,y,w,h,lines,k='y'){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${C[k][0]}" stroke="${C[k][1]}" stroke-width="1.5"/>`+lines.map((l,i)=>`<text x="${x+10}" y="${y+20+i*17}" font-size="11" fill="#1d1d1f" font-family="ui-monospace,Menlo,monospace">${esc(l)}</text>`).join('')}
+function svg(body,h=150){return `<svg class="diag" viewBox="0 0 320 ${h}" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8e8e93"/></marker></defs><rect width="320" height="${h}" fill="#f6f7f9"/>${body}</svg>`}
+const DIAG={
+pwa:()=>svg(tx(160,26,'Safari → 共有 → ホーム画面に追加')+bx(10,45,82,50,'Webサイト')+ar(94,70,116,70)+bx(118,45,84,50,'ホーム画面\nにアイコン','g')+ar(204,70,226,70)+bx(228,45,82,50,'アプリの\nように起動','o')+tx(160,128,'App Storeを通さずに配布できる')),
+artifact:()=>svg(bx(10,40,96,60,'Claudeとの\n会話')+ar(108,70,146,70,'作って')+bx(148,30,162,80,'Artifact\nその場で動く\nページ・アプリ','g')+tx(160,135,'動かして確かめながら直せる')),
+proto:()=>svg(bx(20,18,84,40,'作る')+bx(216,18,84,40,'試す','g')+bx(118,98,84,40,'直す','o')+ar(106,38,214,38)+ar(250,60,196,96)+ar(124,96,70,60)+tx(160,80,'Ver.0.1 → 0.2 → …',11,'#2563c9'),150),
+web3:()=>svg(bx(8,16,96,56,'HTML\n画面の部品')+bx(112,16,96,56,'CSS\n見た目','g')+bx(216,16,96,56,'JavaScript\n動き','o')+ar(56,74,118,106)+ar(160,74,160,106)+ar(264,74,202,106)+bx(85,108,150,36,'Webアプリの画面','y'),155),
+json:()=>svg(code(20,14,280,90,['{','  "date": "2026-12-07",','  "menu": "前屈",','  "done": true','}'])+tx(160,130,'人が読める文字でデータを書き表す'),145),
+manifest:()=>svg(code(8,22,150,96,['manifest.json','name: アプリ名','icons: アイコン','display: 独立して開く'])+ar(160,70,186,70)+bx(188,38,124,64,'ホーム画面の\nアイコン・\n起動のしかた','g')+tx(160,140,'アプリの「名札」のような設定ファイル'),150),
+sw:()=>svg(bx(8,52,70,44,'アプリ')+ar(80,74,112,74)+bx(114,42,92,64,'Service\nWorker','g')+ar(208,60,240,36,'',true)+bx(242,12,70,40,'ネット','y')+tx(226,40,'✕',14,'#cf3434')+ar(208,90,240,110)+bx(242,92,70,44,'保存した\nファイル','o')+tx(80,135,'ネットがなくても開ける',11,'#178a4b'),150),
+cache:()=>svg(bx(10,16,140,58,'キャッシュ\n（アプリのファイル）')+bx(170,16,140,58,'記録の保存場所\n（localStorage）','g')+bx(20,112,120,32,'新しい版','o')+ar(80,110,80,78,'入れ替え')+tx(240,104,'更新しても',12,'#178a4b')+tx(240,122,'記録はそのまま',12,'#178a4b'),155),
+ls:()=>svg(bx(10,8,300,128,'','y')+tx(22,28,'Safari（ブラウザ）',12,'#1d1d1f','start','font-weight="600"')+bx(24,40,128,54,'サイトA の\n保存場所','g')+bx(168,40,128,54,'サイトB の\n保存場所','g')+tx(160,118,'「履歴とWebサイトデータを消去」で消える',10.5,'#cf3434'),145),
+backup:()=>svg(bx(10,42,92,56,'アプリの\nデータ')+bx(218,42,92,56,'JSON\nファイル','g')+ar(104,56,216,56,'バックアップ')+ar(216,86,104,86,'リストア（復元）')+tx(160,128,'写しを取る ⇄ 写しから戻す'),140),
+id:()=>svg(code(8,16,158,92,['id:a7f3  前屈','id:b2c9  開脚','id:c4e1  股関節'])+ar(168,62,190,62)+bx(192,22,120,80,'復元のとき\n同じIDは\n追加しない','g')+tx(160,134,'IDで見分けるので重複しない'),145),
+github:()=>svg(bx(8,8,304,130,'','y')+tx(20,28,'GitHub',12,'#1d1d1f','start','font-weight="600"')+bx(22,38,276,86,'')+tx(160,58,'リポジトリ（プロジェクトの保管場所）',11,'#1d1d1f')+bx(40,74,60,32,'v0.1','y')+bx(130,74,60,32,'v0.2','y')+bx(220,74,60,32,'v0.3','g')+ar(102,90,128,90)+ar(192,90,218,90),145),
+pages:()=>svg(bx(8,42,88,56,'リポジトリ\nのファイル')+ar(98,70,120,70)+bx(122,42,104,56,'GitHub Pages\n無料で公開','g')+ar(228,70,250,70)+bx(252,42,60,56,'iPhone','o')+tx(160,128,'ユーザー名.github.io/リポジトリ名'),140),
+version:()=>svg(bx(14,42,76,52,'0.4.0','y')+ar(92,68,134,68,'修正')+bx(136,42,76,52,'0.5.0','g')+ar(214,68,236,68)+bx(238,34,76,68,'iPhone\n新しい版を\n受け取る','o')+tx(160,128,'番号を上げると「新しい版」と伝わる'),140),
+api:()=>svg(bx(6,56,66,44,'アプリ')+ar(74,78,100,78)+bx(102,46,76,64,'API\n（窓口）','g')+bx(214,8,100,36,'画面消灯防止','o')+bx(214,60,100,36,'音声読み上げ','o')+bx(214,112,100,36,'共有シート','o')+ar(180,70,212,28)+ar(180,78,212,78)+ar(180,86,212,128),155)
+};
+
+/* ---------- 保存 ---------- */
+const mem={};
+function sget(k,d){try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){}return k in mem?mem[k]:d}
+function sset(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function sdel(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>dkey(new Date());
+
+function getTerms(){const cu=sget('dt_terms',[]);const out=BASE.map(b=>{const o=cu.find(c=>c.id===b.id);return o?{...b,...o,src:'base'}:{...b,src:'base'}});cu.forEach(c=>{if(!BASE.some(b=>b.id===c.id))out.push({...c,src:'custom'})});return out}
+const termById=id=>getTerms().find(t=>t.id===id);
+const IMG={};let idb=null;
+function idbOpen(){return new Promise((res,rej)=>{if(!('indexedDB' in window))return rej(new Error('no idb'));const q=indexedDB.open('daily-terms',1);q.onupgradeneeded=()=>q.result.createObjectStore('images');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function idbDo(mode,fn){return new Promise((res,rej)=>{if(!idb)return rej(new Error('idb not ready'));const tx=idb.transaction('images',mode);fn(tx.objectStore('images'));tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>rej(tx.error)})}
+async function putImg(id,blob){await idbDo('readwrite',st=>st.put(blob,id));if(IMG[id])URL.revokeObjectURL(IMG[id]);IMG[id]=URL.createObjectURL(blob)}
+async function delImg(id){try{await idbDo('readwrite',st=>st.delete(id))}catch(e){}if(IMG[id]){URL.revokeObjectURL(IMG[id]);delete IMG[id]}}
+async function loadImgs(){
+  idb=await idbOpen();
+  const old=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dt_img_'))old.push(k)}}catch(e){}
+  for(const k of old){try{const b=await (await fetch(JSON.parse(localStorage.getItem(k)))).blob();await idbDo('readwrite',st=>st.put(b,k.slice(7)));localStorage.removeItem(k)}catch(e){}}
+  await new Promise((res,rej)=>{const q=idb.transaction('images').objectStore('images').openCursor();q.onsuccess=()=>{const c=q.result;if(c){IMG[c.key]=URL.createObjectURL(c.value);c.continue()}else res()};q.onerror=()=>rej(q.error)});
+}
+const getImg=id=>IMG[id]||null;
+const prog=()=>sget('dt_prog',{});
+function pOf(id){return prog()[id]||{c:0,w:0,s:0,last:null,m:null}}
+function status(id){const p=pOf(id);if(p.m)return p.m;if(p.c+p.w===0)return 'new';if(p.s>=3)return 'known';if(p.last===false||p.w>p.c)return 'weak';return 'learning'}
+const SL={new:'未学習',learning:'学習中',known:'覚えた',weak:'苦手'};
+const SW={weak:5,new:4,learning:3,known:1};
+const SC={new:'var(--line)',learning:'var(--ac)',known:'var(--ok)',weak:'var(--ng)'};
+function pill(id){const s=status(id);return `<span class="pill st-${s}">${SL[s]}${pOf(id).m?'・手動':''}</span>`}
+function getLog(){return sget('dt_log',{})}
+function logAdd(f,n){const L=getLog();const d=L[today()]||{q:0,c:0,cards:0,daily:false};d[f]=(d[f]||0)+n;L[today()]=d;sset('dt_log',L)}
+function record(id,ok){const P=prog();const p=P[id]||{c:0,w:0,s:0,last:null,m:null};ok?p.c++:p.w++;p.s=ok?p.s+1:0;p.last=ok;P[id]=p;sset('dt_prog',P);logAdd('q',1);if(ok)logAdd('c',1)}
+function setManual(id,m){const P=prog();const p=P[id]||{c:0,w:0,s:0,last:null,m:null};p.m=m;P[id]=p;sset('dt_prog',P)}
+
+/* ---------- 出題 ---------- */
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function weightedOrder(list){return list.map(t=>({t,k:Math.random()**(1/SW[status(t.id)])})).sort((a,b)=>b.k-a.k).map(x=>x.t)}
+function mask(t,s){let out=s;const toks=[...t.term.split('/'),...(t.reading||'').split('/')].map(x=>x.trim()).filter(x=>x.length>=2).sort((a,b)=>b.length-a.length);toks.forEach(k=>{out=out.split(k).join('〇〇')});return out}
+function makeQ(t,all){
+  let type=['d2t','t2d','use'][Math.floor(Math.random()*3)];
+  if(type==='use'&&!t.usage)type='d2t';
+  const others=shuffle(all.filter(x=>x.id!==t.id)).sort((a,b)=>(b.cat===t.cat)-(a.cat===t.cat));
+  const pickN=Math.min(3,others.length);
+  const pool=shuffle(others.slice(0,Math.min(others.length,pickN+2))).slice(0,pickN);
+  return {t,type,choices:shuffle([t,...pool])};
+}
+const QT={d2t:'解説 → 用語',t2d:'用語 → 解説',use:'使い方'};
+
+/* ---------- 画面 ---------- */
+let S={tab:'home',view:null,cal:null,sel:null,armed:null,q:'',tf:'all',sort:'cat'};
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+function visual(t){const im=getImg(t.id)||t.imageUrl;if(im&&/^(data:image\/|blob:)/.test(im))return `<img class="pic" src="${esc(im)}" alt="${esc(t.term)}の画像">`;return DIAG[t.id]?DIAG[t.id]():''}
+function explain(t){return `${visual(t)}<div class="desc">${esc(t.desc)}</div>${t.note?`<div class="note">補足：${esc(t.note)}</div>`:''}`}
+
+function viewHome(){
+  const all=getTerms();const L=getLog();const d=L[today()]||{q:0,c:0,cards:0,daily:false};
+  const cnt={known:0,learning:0,weak:0,new:0};all.forEach(t=>cnt[status(t.id)]++);
+  const now=new Date();
+  return `<div class="sub">${now.getMonth()+1}月${now.getDate()}日（${'日月火水木金土'[now.getDay()]}）</div><h1>Daily Terms</h1><div class="sub" style="margin-bottom:16px">IT用語を毎日すこしずつ・Ver.${VER}</div>
+  <div class="card"><h2>今日の確認問題</h2>${d.daily?`<div class="row"><span class="pill st-known">完了</span><span class="grow">5問中 ${d.dscore??'-'} 問正解</span></div><button class="btn ghost" style="margin-top:12px" data-a="daily">もう一度挑戦する</button>`:`<p class="muted" style="margin:0 0 12px;font-size:14px">苦手・未学習の用語を中心に5問出題します。</p><button class="btn" data-a="daily">今日の5問に挑戦</button>`}</div>
+  <div class="big2"><button class="bigbtn" data-a="free"><span>好きなだけ解く</span><b>クイズ</b></button><button class="bigbtn" data-a="toterms"><span>調べて覚える</span><b>用語</b></button></div>
+  <div class="card"><h2>習熟の状況</h2><div class="bar">${['known','learning','weak','new'].map(s=>`<div style="width:${cnt[s]/all.length*100}%;background:${SC[s]}"></div>`).join('')}</div>
+  <div class="legend">${['known','learning','weak','new'].map(s=>`<span><i class="dot" style="background:${SC[s]}"></i>${SL[s]} ${cnt[s]}</span>`).join('')}</div></div>
+  <div class="card"><h2>今日の記録</h2><div class="stats"><div><b>${d.q}</b><span class="sub">問題</span></div><div><b>${d.c}</b><span class="sub">正解</span></div><div><b>${d.cards}</b><span class="sub">見た用語</span></div></div></div>`;
+}
+
+function startQuiz(mode){
+  const all=getTerms();
+  const v={type:'quiz',mode,qs:[],i:0,ans:null,ok:0,n:0,res:[]};
+  if(mode==='daily')v.qs=weightedOrder(all).slice(0,5).map(t=>makeQ(t,all));
+  else v.qs=[makeQ(weightedOrder(all)[0],all)];
+  S.view=v;render();
+}
+function viewQuiz(){
+  const v=S.view;const q=v.qs[v.i];const t=q.t;
+  let ask='';
+  if(q.type==='d2t')ask=`<div class="desc">${esc(mask(t,t.desc))}</div><p class="sub" style="margin:8px 0 0">この説明にあてはまる用語は？</p>`;
+  else if(q.type==='t2d')ask=`<div style="font-size:24px;font-weight:700;line-height:1.3">${esc(t.term)}</div>${t.reading?`<div class="sub">${esc(t.reading)}</div>`:''}<p class="sub" style="margin:8px 0 0">正しい説明は？</p>`;
+  else ask=`<div>${esc(t.usage)}</div>`;
+  const ch=q.choices.map((c,k)=>{let cls='';if(v.ans!==null){if(c.id===t.id)cls='ok';else if(k===v.ans)cls='ng'}
+    const label=q.type==='t2d'?esc(mask(c,c.desc)):`<b>${esc(c.term)}</b>`;
+    return `<button class="choice ${cls}" data-a="ans" data-k="${k}" ${v.ans!==null?'disabled':''}>${label}</button>`}).join('');
+  let fb='';
+  if(v.ans!==null){const ok=q.choices[v.ans].id===t.id;const last=v.mode==='daily'&&v.i>=v.qs.length-1;
+    fb=`<div class="card"><div class="verdict" style="color:${ok?'var(--ok)':'var(--ng)'}">${ok?'○ 正解':'× 不正解'}</div><div style="margin-top:4px"><b>${esc(t.term)}</b> ${t.reading?`<span class="sub">${esc(t.reading)}</span>`:''}</div>${explain(t)}</div>
+    <button class="btn" data-a="nextq">${last?'結果を見る':'次へ'}</button>`}
+  const head=v.mode==='daily'?`${v.i+1} / ${v.qs.length}`:`正解 ${v.ok} / ${v.n}`;
+  return `<div class="topbar"><button class="back" data-a="endq">‹ ${v.mode==='daily'?'やめる':'終わる'}</button><span class="grow"></span><span class="sub">${head}</span></div>
+  <div class="card"><div class="qtype">${QT[q.type]}</div>${ask}</div>${ch}${fb}`;
+}
+function nextQ(){
+  const v=S.view;const all=getTerms();
+  if(v.mode==='daily'){if(v.i>=v.qs.length-1){const L=getLog();const d=L[today()]||{q:0,c:0,cards:0};d.daily=true;d.dscore=v.ok;L[today()]=d;sset('dt_log',L);S.view={type:'result',res:v.res,ok:v.ok,n:v.n,mode:'daily'};render();scrollTo(0,0);return}v.i++}
+  else{const prev=v.qs[v.i].t.id;const t=weightedOrder(all).find(x=>x.id!==prev)||all[0];v.qs.push(makeQ(t,all));v.i++}
+  v.ans=null;render();scrollTo(0,0);
+}
+function viewResult(){
+  const v=S.view;const rows=v.res.map(r=>{const t=termById(r.id);return t?`<a data-a="detail" data-id="${esc(t.id)}"><span style="color:${r.ok?'var(--ok)':'var(--ng)'};font-weight:700;width:18px">${r.ok?'○':'×'}</span><span class="grow">${esc(t.term)}</span>${pill(t.id)}</a>`:''}).join('');
+  return `<div class="topbar"></div><div class="card" style="text-align:center"><div class="sub">${v.mode==='daily'?'今日の確認問題':'クイズ'}</div><div style="font-size:44px;font-weight:700;line-height:1.2">${v.ok} <span style="font-size:20px" class="muted">/ ${v.n}</span></div><div class="muted">${v.n&&v.ok===v.n?'全問正解です':'苦手な用語は次から多めに出題されます'}</div></div>
+  ${rows?`<div class="card list">${rows}</div>`:''}<button class="btn" data-a="home">ホームへ</button>`;
+}
+
+const SORTS={cat:'分類順',name:'名前順',weak:'苦手な順',acc:'正答率の低い順',recent:'追加した順'};
+function hira(s){return String(s||'').toLowerCase().normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))}
+function filteredTerms(){
+  const all=getTerms();const q=hira(S.q.trim());
+  let list=all.filter(t=>(S.tf==='all'||status(t.id)===S.tf)&&(!q||hira([t.term,t.reading,t.cat,t.desc,t.note].join(' ')).includes(q)));
+  const nameKey=t=>hira(t.reading&&/^[぀-ヿ・ \/]+$/.test(t.reading)?t.reading:t.term);
+  const acc=t=>{const p=pOf(t.id);return p.c+p.w?p.c/(p.c+p.w):2};
+  if(S.sort==='name')list.sort((a,b)=>nameKey(a).localeCompare(nameKey(b),'ja'));
+  else if(S.sort==='weak')list.sort((a,b)=>SW[status(b.id)]-SW[status(a.id)]||pOf(b.id).w-pOf(a.id).w);
+  else if(S.sort==='acc')list.sort((a,b)=>acc(a)-acc(b));
+  else if(S.sort==='recent')list.reverse();
+  return list;
+}
+function termRow(t){return `<a data-a="detail" data-id="${esc(t.id)}"><span class="grow"><b>${esc(t.term)}</b>${t.reading?`<br><span class="sub">${esc(t.reading)}</span>`:''}</span>${getImg(t.id)?'<span class="sub">画像</span>':''}${pill(t.id)}</a>`}
+function termListHTML(){
+  const list=filteredTerms();
+  if(!list.length)return `<div class="card muted">${S.q?'「'+esc(S.q)+'」に一致する用語はありません。':'この条件の用語はありません。'}</div>`;
+  const head=`<div class="sub" style="margin:0 4px 8px">${list.length}語</div>`;
+  if(S.sort!=='cat')return head+`<div class="card list" style="padding:4px 14px">${list.map(termRow).join('')}</div>`;
+  const cats=[...CATS,...new Set(list.map(t=>t.cat).filter(c=>!CATS.includes(c)))];
+  return head+cats.map(c=>{const ts=list.filter(t=>t.cat===c);if(!ts.length)return '';
+    return `<div class="sub" style="margin:4px 4px 6px">${esc(c)}（${ts.length}）</div><div class="card list" style="padding:4px 14px">${ts.map(termRow).join('')}</div>`}).join('');
+}
+function viewTerms(){
+  const all=getTerms();const cnt={all:all.length,new:0,learning:0,weak:0,known:0};all.forEach(t=>cnt[status(t.id)]++);
+  const chips=['all','new','learning','weak','known'].map(f=>`<button class="chip ${S.tf===f?'on':''}" data-a="tfilter" data-f="${f}">${f==='all'?'すべて':SL[f]} ${cnt[f]}</button>`).join('');
+  return `<h1 style="margin-bottom:12px">用語</h1>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="用語・読み・解説で検索" value="${esc(S.q)}" autocomplete="off"></div>
+  <div class="chips">${chips}</div>
+  <div class="row" style="margin-bottom:12px"><span class="sub grow">並び順</span><select id="sort" class="sel">${Object.entries(SORTS).map(([k,l])=>`<option value="${k}" ${S.sort===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div id="tlist">${termListHTML()}</div>`;
+}
+function openDetail(id,ids){
+  const seen=sget('dt_seen',{});if(seen.d!==today()){seen.d=today();seen.ids=[]}
+  if(!seen.ids.includes(id)){seen.ids.push(id);sset('dt_seen',seen);logAdd('cards',1)}
+  const back=S.view&&S.view.type==='detail'?S.view.back:S.view;
+  S.view={type:'detail',id,ids:ids||(S.view&&S.view.ids)||[id],back};render();scrollTo(0,0);
+}
+function viewDetail(){
+  const t=termById(S.view.id);if(!t)return `<button class="back" data-a="back">‹ 戻る</button>`;
+  const p=pOf(t.id);const hasImg=!!getImg(t.id);
+  return `<div class="topbar"><button class="back" data-a="back">‹ 戻る</button></div>
+  <div class="card"><div class="sub">${esc(t.cat)}</div><div style="font-size:24px;font-weight:700;line-height:1.3">${esc(t.term)}</div>${t.reading?`<div class="sub">${esc(t.reading)}</div>`:''}
+  <div class="row" style="margin-top:8px">${pill(t.id)}<span class="sub">正解 ${p.c}・不正解 ${p.w}</span></div>${explain(t)}
+  ${t.usage?`<div class="note"><b>使い方の例</b><br>${esc(t.usage)}</div>`:''}</div>
+  <div class="card"><h2>習熟の印</h2><div class="seg">${[[null,'自動'],['known','覚えた'],['weak','苦手']].map(([m,l])=>`<button class="${p.m===m?'on':''}" data-a="setm" data-m="${m??''}">${l}</button>`).join('')}</div><p class="sub" style="margin:8px 0 0">手動の印は自動判定より優先されます。</p></div>
+  <div class="card"><h2>画像</h2><p class="sub" style="margin:0 0 10px">${hasImg?'追加した画像を表示中です。':'図解を表示中です。写真から画像を選ぶと差し替わります（自動で縮小）。'}</p>
+  <label class="btn sec">写真から画像を選ぶ<input type="file" accept="image/*" hidden id="imgIn"></label>
+  ${hasImg?`<button class="btn danger" style="margin-top:8px" data-a="delimg">${S.armed==='img'?'もう一度押すと削除':'画像を削除して図解に戻す'}</button>`:''}</div>
+  ${(()=>{const ids=S.view.ids||[];const i=ids.indexOf(t.id);if(ids.length<2||i<0)return '';const p=termById(ids[(i-1+ids.length)%ids.length]),n=termById(ids[(i+1)%ids.length]);
+    return `<div class="big2"><button class="btn ghost" data-a="dmove" data-id="${esc(p.id)}">‹ 前の用語</button><button class="btn ghost" data-a="dmove" data-id="${esc(n.id)}">次の用語 ›</button></div><p class="sub" style="text-align:center;margin:-4px 0 12px">${i+1} / ${ids.length}</p>`})()}
+  ${t.src==='custom'?`<button class="btn danger" data-a="delterm">${S.armed==='term'?'もう一度押すと削除':'この用語を削除'}</button>`:''}`;
+}
+
+function viewLog(){
+  const L=getLog();const now=new Date();if(!S.cal)S.cal={y:now.getFullYear(),m:now.getMonth()};
+  const {y,m}=S.cal;const first=new Date(y,m,1).getDay();const days=new Date(y,m+1,0).getDate();
+  let cells='日月火水木金土'.split('').map(w=>`<div class="h">${w}</div>`).join('')+'<div></div>'.repeat(first);
+  for(let d=1;d<=days;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`;const r=L[k];const n=r?(r.q||0)+(r.cards||0):0;const lv=n===0?'':n<5?'l1':n<15?'l2':'l3';
+    cells+=`<button class="${lv} ${k===today()?'today':''} ${k===S.sel?'sel':''}" data-a="selday" data-k="${k}">${d}${r&&r.daily?'<i>✓</i>':''}</button>`}
+  const keys=Object.keys(L).filter(k=>(L[k].q||0)+(L[k].cards||0)>0).sort().reverse();
+  const tq=keys.reduce((s,k)=>s+(L[k].q||0),0),tc=keys.reduce((s,k)=>s+(L[k].c||0),0);
+  const sel=S.sel&&L[S.sel];
+  const rows=keys.slice(0,60).map(k=>{const r=L[k];const[,mm,dd]=k.split('-');return `<tr><td>${+mm}/${+dd}${r.daily?' <span class="pill st-known">5問✓</span>':''}</td><td class="n">問題 ${r.q||0}（正解 ${r.c||0}）</td><td class="n">見た用語 ${r.cards||0}</td></tr>`}).join('');
+  return `<h1 style="margin-bottom:14px">記録</h1>
+  <div class="card"><div class="stats"><div><b>${keys.length}</b><span class="sub">学習した日</span></div><div><b>${tq}</b><span class="sub">解いた問題</span></div><div><b>${tq?Math.round(tc/tq*100):0}%</b><span class="sub">正答率</span></div></div></div>
+  <div class="card"><div class="row" style="margin-bottom:10px"><button class="back" data-a="cal" data-d="-1">‹</button><b class="grow" style="text-align:center">${y}年${m+1}月</b><button class="back" data-a="cal" data-d="1">›</button></div><div class="cal">${cells}</div>
+  <p class="sub" style="margin:10px 0 0">色が濃いほど多く学習した日。✓は確認問題を終えた日。</p>
+  ${S.sel?`<div class="note"><b>${S.sel.replace(/-/g,'/')}</b><br>${sel?`問題 ${sel.q||0}（正解 ${sel.c||0}）・見た用語 ${sel.cards||0}${sel.daily?`・確認問題 ${sel.dscore??'-'}/5`:''}`:'学習の記録はありません'}</div>`:''}</div>
+  <div class="card"><h2>日ごとの記録</h2>${rows?`<table class="log">${rows}</table>`:'<p class="muted" style="margin:0">まだ記録はありません。</p>'}</div>`;
+}
+
+const TEMPLATE=`{
+  "terms": [
+    {
+      "term": "IndexedDB",
+      "reading": "インデックスドデービー",
+      "category": "データの保存",
+      "desc": "ブラウザに用意された、大きなデータも保存できる端末内のデータベース。",
+      "note": "画像など容量の大きいデータの保存に向く。",
+      "usage": "画像をたくさん端末に保存したい。localStorageの代わりに使う保存場所は？"
+    }
+  ]
+}`;
+function storageKB(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dt_')&&!k.startsWith('dt_img_'))n+=(localStorage.getItem(k)||'').length}}catch(e){}return Math.round(n*2/1024)}
+function viewData(){
+  return `<h1 style="margin-bottom:14px">データ</h1>
+  <div class="card"><h2>用語を追加・編集（JSON）</h2><p class="sub" style="margin:0 0 10px">ファイルを選ぶか、下の欄にJSONを貼り付けて「読み込む」を押してください。同じ用語名（またはid）があれば上書きします。</p>
+  <label class="btn sec" style="margin-bottom:8px">JSONファイルを選ぶ<input type="file" accept=".json,application/json,text/plain" hidden id="jsonIn"></label>
+  <textarea id="imp" placeholder="ここにJSONを貼り付け"></textarea><button class="btn" style="margin-top:8px" data-a="import">読み込む</button></div>
+  <div class="card"><h2>JSONの形式</h2><p class="sub" style="margin:0 0 8px">必須は term と desc。category を新しい名前にすると分類が増えます。"image" に data:image/… 形式の画像を入れることもできます。</p>
+  <textarea readonly id="tpl" style="min-height:220px">${esc(TEMPLATE)}</textarea><button class="btn ghost" style="margin-top:8px" data-a="copytpl">形式をコピー</button>
+  <div class="note">Claudeへの頼み方の例：<br>「次の用語を、Daily Termsの読み込み用JSON（上の形式）で作って。解説は初心者向けに2文程度で：IndexedDB、コミット」</div></div>
+  <div class="card"><h2>保存容量</h2><p style="margin:0">学習記録・用語：約 ${storageKB()} KB <span class="sub">（localStorage）</span></p><p style="margin:4px 0 0">画像：${Object.keys(IMG).length} 枚 <span class="sub">（IndexedDB）</span></p><p class="sub" id="est" style="margin:6px 0 0"></p></div>
+  <button class="btn danger" data-a="reset">${S.armed==='reset'?'もう一度押すと学習記録を消去':'学習記録をリセット'}</button>
+  <p class="sub" style="text-align:center;margin-top:16px">データはこの端末の中だけに保存され、外部には送信されません。</p>`;
+}
+
+function readAsDataURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+function resize(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const r=Math.min(1,600/Math.max(im.naturalWidth,im.naturalHeight));const w=Math.round(im.naturalWidth*r),h=Math.round(im.naturalHeight*r);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.8)};im.onerror=rej;im.src=src})}
+async function importJSON(text){
+  let data;try{data=JSON.parse(text)}catch(e){toast('JSONの形式が正しくありません');return}
+  const arr=Array.isArray(data)?data:(data.terms||[]);
+  const cu=sget('dt_terms',[]);let add=0,upd=0,skip=0,img=0;
+  for(const r of arr){
+    if(!r||!r.term||!r.desc){skip++;continue}
+    const all=getTerms();const ex=all.find(x=>(r.id&&x.id===r.id)||x.term===r.term);
+    const id=ex?ex.id:(String(r.id||'').replace(/[^\w-]/g,'')||'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    const o={id,term:String(r.term),reading:String(r.reading||''),cat:String(r.category||r.cat||'追加した用語'),desc:String(r.desc),note:String(r.note||''),usage:String(r.usage||'')};
+    const i=cu.findIndex(c=>c.id===id);if(i>=0)cu[i]=o;else cu.push(o);ex?upd++:add++;
+    sset('dt_terms',cu);
+    if(typeof r.image==='string'&&r.image.startsWith('data:image/')){try{await putImg(id,await resize(r.image));img++}catch(e){toast('画像を保存できませんでした')}}
+  }
+  toast(`追加 ${add}・更新 ${upd}${img?`・画像 ${img}`:''}${skip?`・スキップ ${skip}`:''}`);render();
+}
+
+function render(){
+  const v=S.view;let h;
+  if(v)h={quiz:viewQuiz,detail:viewDetail,result:viewResult}[v.type]();
+  else h={home:viewHome,terms:viewTerms,log:viewLog,data:viewData}[S.tab]();
+  $('main').innerHTML=h;
+  document.body.classList.toggle('focus',!!v&&v.type==='quiz');
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
+  if(!v&&S.tab==='data'&&navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('est');if(el&&e.usage!=null)el.textContent=`アプリ全体の使用量：約 ${(e.usage/1048576).toFixed(1)} MB`}).catch(()=>{});
+}
+function go(tab){S.tab=tab;S.view=null;S.armed=null;render();scrollTo(0,0)}
+
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('.tab');if(tb){go(tb.dataset.tab);return}
+  const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;const v=S.view;
+  if(a!=='delimg'&&a!=='delterm'&&a!=='reset')S.armed=null;
+  switch(a){
+    case 'daily':startQuiz('daily');break;
+    case 'free':startQuiz('free');break;
+    case 'toterms':go('terms');break;
+    case 'tfilter':S.tf=el.dataset.f;render();break;
+    case 'dmove':openDetail(el.dataset.id);break;
+    case 'home':go('home');break;
+    case 'ans':{v.ans=+el.dataset.k;const q=v.qs[v.i];const ok=q.choices[v.ans].id===q.t.id;record(q.t.id,ok);v.n++;if(ok)v.ok++;v.res.push({id:q.t.id,ok});render();break}
+    case 'nextq':nextQ();break;
+    case 'endq':if(v.mode==='free'&&v.n>0){S.view={type:'result',res:v.res,ok:v.ok,n:v.n,mode:'free'};render()}else go('home');break;
+    case 'detail':openDetail(el.dataset.id,v&&v.type==='result'?v.res.map(x=>x.id):filteredTerms().map(t=>t.id));break;
+    case 'back':S.view=v&&v.back||null;render();scrollTo(0,0);break;
+    case 'setm':setManual(v.id,el.dataset.m||null);render();break;
+    case 'delimg':if(S.armed==='img'){S.armed=null;delImg(v.id).then(()=>{toast('画像を削除しました');render()})}else{S.armed='img';render()}break;
+    case 'delterm':if(S.armed==='term'){sset('dt_terms',sget('dt_terms',[]).filter(c=>c.id!==v.id));delImg(v.id);S.armed=null;S.view=v.back||null;toast('用語を削除しました')}else S.armed='term';render();break;
+    case 'reset':if(S.armed==='reset'){sset('dt_prog',{});sset('dt_log',{});S.armed=null;toast('学習記録をリセットしました')}else S.armed='reset';render();break;
+    case 'import':importJSON($('imp').value);break;
+    case 'copytpl':navigator.clipboard.writeText(TEMPLATE).then(()=>toast('コピーしました')).catch(()=>{$('tpl').select();toast('選択しました。長押しでコピーしてください')});break;
+    case 'cal':{let{y,m}=S.cal;m+=+el.dataset.d;if(m<0){m=11;y--}if(m>11){m=0;y++}S.cal={y,m};render();break}
+    case 'selday':S.sel=S.sel===el.dataset.k?null:el.dataset.k;render();break;
+  }
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('tlist').innerHTML=termListHTML()}});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='sort'){S.sort=e.target.value;$('tlist').innerHTML=termListHTML();return}
+  if(e.target.id==='imgIn'){const f=e.target.files[0];if(!f)return;try{await putImg(S.view.id,await resize(await readAsDataURL(f)));toast('画像を追加しました');render()}catch(err){toast('画像を保存できませんでした')}}
+  if(e.target.id==='jsonIn'){const f=e.target.files[0];if(!f)return;const text=await f.text();$('imp').value=text;importJSON(text)}
+});
+render();
+loadImgs().then(render).catch(()=>{});
+try{if(sessionStorage.getItem('dt_updated')){sessionStorage.removeItem('dt_updated');toast(`Ver.${VER} に更新しました`)}}catch(e){}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator){
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;try{sessionStorage.setItem('dt_updated','1')}catch(e){}location.reload()}});
+}
+}
+</script>
+</body>
+</html>
